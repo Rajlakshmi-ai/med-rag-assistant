@@ -104,9 +104,14 @@ med-rag-assistant/
 │   ├── data/             # Local reference documents
 │   ├── requirements.txt
 │   └── .env              # Your Gemini API key; do not commit
+├── LICENSE
 └── frontend/
     └── index.html        # Browser interface
 ```
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
 
 ## Privacy and limitations
 
