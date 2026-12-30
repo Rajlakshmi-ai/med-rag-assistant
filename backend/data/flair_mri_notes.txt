@@ -1,0 +1,5 @@
+FLAIR (Fluid-Attenuated Inversion Recovery) MRI Notes:
+- FLAIR suppresses the bright signal from cerebrospinal fluid (CSF), making lesions and abnormalities near the ventricles and cortical surface much easier to spot.
+- Hyperintense (bright) regions on FLAIR images commonly indicate edema, inflammation, gliosis, or demyelination.
+- When evaluating a scan, note the symmetry between left and right hemispheres, any focal hyperintensities, midline shift, or ventricular enlargement.
+- Always correlate imaging observations with clinical history and additional MRI sequences (T1, T1+contrast, T2, DWI).
