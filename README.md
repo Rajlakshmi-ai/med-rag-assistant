@@ -24,7 +24,7 @@ An educational, full-stack demo that combines medical-image analysis with retrie
 ## How it works
 
 1. Add `.txt`, `.md`, or text-based `.pdf` reference documents to `backend/data/`.
-2. Select **Index Local Docs** in the web interface. The API splits the files into chunks, creates embeddings locally, and stores them in ChromaDB.
+2. Select **Index Local Docs** in the web interface. The API splits the files into chunks, creates embeddings with Gemini, and stores them in ChromaDB.
 3. Upload a scan image or a text-based PDF and enter a question.
 4. The API retrieves up to three relevant reference chunks and sends them with the uploaded content to Gemini 2.5 Flash.
 5. The web interface displays the generated report and, for image analysis, the reference filenames.
@@ -34,7 +34,7 @@ An educational, full-stack demo that combines medical-image analysis with retrie
 ```mermaid
 flowchart LR
     A[Reference files] --> B[POST /ingest]
-    B --> C[Chunk and embed locally]
+    B --> C[Chunk and embed with Gemini]
     C --> D[(ChromaDB)]
     E[Image and question] --> F[FastAPI]
     G[PDF and question] --> H[Extract selectable text]
@@ -59,7 +59,7 @@ flowchart LR
 | --- | --- |
 | Backend API | Python, FastAPI, Uvicorn |
 | Image and PDF analysis | Google Gemini 2.5 Flash |
-| Local embeddings | Sentence Transformers, `all-MiniLM-L6-v2` |
+| Text embeddings | Gemini Embeddings API |
 | Vector store | ChromaDB |
 | PDF text extraction | pypdf |
 | Web interface | HTML, CSS, and JavaScript |
@@ -86,7 +86,7 @@ med-rag-assistant/
 
 - Python 3.10 or newer
 - A Google Gemini API key
-- Internet access to download the embedding model on first use and to call Gemini
+- Internet access to call Gemini for embeddings and content generation
 
 ## Local setup
 
@@ -153,7 +153,7 @@ Open `http://127.0.0.1:5500` in your browser. Keep both terminals running while 
 4. Enter a question and select **Analyze File**.
 5. Review the response and any source filenames shown by the interface.
 
-The first backend startup may take a while while `all-MiniLM-L6-v2` is downloaded. ChromaDB stores its index in `backend/chroma_db/`.
+ChromaDB stores its index in `backend/chroma_db/`. After deploying a change to the embedding model, select **Index Local Docs** once to build the new index.
 
 ## API endpoints
 
@@ -169,7 +169,7 @@ The interactive request and response schemas are available at `/docs` while the 
 ## Privacy and security
 
 - Never commit `backend/.env` or a real API key. Rotate a key if it is exposed.
-- Reference-document embeddings and the ChromaDB index are stored locally.
+- Reference documents are sent to Gemini to generate embeddings. The resulting vectors and ChromaDB index are stored locally.
 - Uploaded images and extracted PDF text are sent to Google Gemini for analysis. Do not upload sensitive or identifiable medical information unless your use complies with applicable privacy requirements.
 - The PDF endpoint requires selectable text; scanned PDFs are not OCR-processed.
 - This project is for research and education, not clinical diagnosis.
@@ -191,10 +191,6 @@ Add supported files to `backend/data/` and select **Index Local Docs** before an
 ### A PDF is rejected or returns no text
 
 The PDF endpoint extracts selectable text only. Scanned image PDFs are not supported.
-
-### The first startup is slow
-
-Sentence Transformers downloads `all-MiniLM-L6-v2` the first time the backend starts. Later starts reuse the local model.
 
 ## License
 

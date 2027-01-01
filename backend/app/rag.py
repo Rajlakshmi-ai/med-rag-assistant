@@ -1,20 +1,33 @@
-import os
 from pathlib import Path
 import chromadb
+from chromadb.utils.embedding_functions import GoogleGeminiEmbeddingFunction
+from dotenv import load_dotenv
 from pypdf import PdfReader
-from sentence_transformers import SentenceTransformer
+
+load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
 CHROMA_DIR = BASE_DIR / "chroma_db"
-COLLECTION_NAME = "med_rag_docs"
+COLLECTION_NAME = "med_rag_docs_gemini"
+EMBEDDING_DIMENSION = 768
+EMBEDDING_BATCH_SIZE = 100
 
-# Load local embedding model once at startup
-embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
+document_embedding_function = GoogleGeminiEmbeddingFunction(
+    task_type="RETRIEVAL_DOCUMENT",
+    dimension=EMBEDDING_DIMENSION,
+)
+query_embedding_function = GoogleGeminiEmbeddingFunction(
+    task_type="RETRIEVAL_QUERY",
+    dimension=EMBEDDING_DIMENSION,
+)
 
 # Persistent ChromaDB client
 chroma_client = chromadb.PersistentClient(path=str(CHROMA_DIR))
-collection = chroma_client.get_or_create_collection(name=COLLECTION_NAME)
+collection = chroma_client.get_or_create_collection(
+    name=COLLECTION_NAME,
+    embedding_function=document_embedding_function,
+)
 
 
 def chunk_text(text: str, chunk_size: int = 500, overlap: int = 80) -> list[str]:
@@ -58,13 +71,13 @@ def ingest_documents() -> int:
     if not all_docs:
         return 0
 
-    embeddings = embedding_model.encode(all_docs).tolist()
-    collection.upsert(
-        ids=all_ids,
-        documents=all_docs,
-        embeddings=embeddings,
-        metadatas=all_metas,
-    )
+    for start in range(0, len(all_docs), EMBEDDING_BATCH_SIZE):
+        end = start + EMBEDDING_BATCH_SIZE
+        collection.upsert(
+            ids=all_ids[start:end],
+            documents=all_docs[start:end],
+            metadatas=all_metas[start:end],
+        )
     return len(all_docs)
 
 
@@ -73,7 +86,7 @@ def retrieve_context(query: str, top_k: int = 3) -> list[dict]:
     if collection.count() == 0:
         return []
 
-    query_embedding = embedding_model.encode([query]).tolist()
+    query_embedding = query_embedding_function([query])
     results = collection.query(
         query_embeddings=query_embedding,
         n_results=min(top_k, collection.count()),
